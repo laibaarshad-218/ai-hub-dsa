@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Hub - Multi-Agent Assistant</title>
+<style>
+  :root { --bg:#0f1226; --card:#1a1f3d; --card2:#232950; --accent:#7c5cff; --accent2:#22d3ee;
+          --text:#eef0ff; --muted:#9aa3d1; --ok:#34d399; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Segoe UI, Arial, sans-serif; background:linear-gradient(135deg,#0f1226,#1b1445); color:var(--text); min-height:100vh; }
+  header { padding:22px 32px; display:flex; align-items:center; gap:14px; }
+  header h1 { margin:0; font-size:26px; }
+  header span { color:var(--muted); font-size:14px; }
+  .logo { width:44px; height:44px; border-radius:12px; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:grid; place-items:center; font-weight:800; }
+  nav { display:flex; gap:8px; padding:0 32px; flex-wrap:wrap; }
+  nav button { background:var(--card); color:var(--muted); border:1px solid #2f3668; padding:10px 16px; border-radius:10px; cursor:pointer; font-size:14px; }
+  nav button.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+  main { padding:24px 32px 50px; max-width:1100px; }
+  section { display:none; } section.active { display:block; }
+  .card { background:var(--card); border:1px solid #2f3668; border-radius:14px; padding:18px; margin-bottom:16px; }
+  h2 { margin:0 0 12px; font-size:19px; } h3 { margin:0 0 8px; font-size:15px; color:var(--accent2); }
+  .tag { display:inline-block; font-size:12px; background:#2a2260; color:#c9bdff; border-radius:6px; padding:2px 8px; margin-left:6px; }
+  .row { display:flex; gap:10px; }
+  input[type=text] { flex:1; padding:12px 14px; border-radius:10px; border:1px solid #3a4280; background:#11142e; color:var(--text); font-size:15px; }
+  button.primary { background:linear-gradient(135deg,var(--accent),#5b8cff); color:#fff; border:0; padding:12px 20px; border-radius:10px; cursor:pointer; font-weight:600; }
+  button.ghost { background:var(--card2); color:var(--text); border:1px solid #3a4280; padding:9px 14px; border-radius:10px; cursor:pointer; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .chip { background:var(--card2); border:1px solid #3a4280; border-radius:20px; padding:5px 12px; font-size:13px; }
+  .chip.hl { background:var(--accent); border-color:var(--accent); }
+  .arrow { color:var(--muted); align-self:center; }
+  .step { background:var(--card2); border-radius:12px; padding:12px; margin-top:10px; }
+  .step img { margin-top:8px; border-radius:10px; max-width:100%; }
+  .muted { color:var(--muted); font-size:13px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; } @media(max-width:800px){ .grid2{grid-template-columns:1fr;} }
+  table { width:100%; border-collapse:collapse; font-size:14px; } th,td { text-align:left; padding:8px; border-bottom:1px solid #2f3668; }
+  th { color:var(--accent2); }
+  .list { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  .node { background:var(--card2); border:1px solid var(--accent); padding:5px 10px; border-radius:8px; font-size:13px; }
+  .bucket { display:flex; gap:8px; align-items:center; margin:4px 0; font-size:13px; }
+  .bucket b { width:34px; color:var(--accent2); }
+  .big { font-size:26px; font-weight:700; color:var(--ok); }
+  svg text { fill:#eef0ff; font-size:13px; text-anchor:middle; }
+  .gnode circle { fill:#232950; stroke:#7c5cff; stroke-width:2; } .gnode.active circle { fill:#7c5cff; }
+  .gnode.master circle { stroke:#22d3ee; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">AI</div>
+  <div><h1>AI Hub <span>Multi-Agent Assistant</span></h1><span>Master Agent + 7 specialist agents + 30 AI tools &middot; built on DSA</span></div>
+</header>
+
+<nav id="tabs">
+  <button data-tab="chat" class="active">Master Agent</button>
+  <button data-tab="history">History (Linked Lists)</button>
+  <button data-tab="tools">AI Tools (BST + Binary Search)</button>
+  <button data-tab="graph">Agent Network (Graph)</button>
+  <button data-tab="hash">Hash Map</button>
+  <button data-tab="complexity">Time Complexity</button>
+</nav>
+
+<main>
+<!-- ================= CHAT ================= -->
+<section id="chat" class="active">
+  <div class="card">
+    <h2>Ask anything <span class="tag">Hash Map routing &middot; O(1)</span></h2>
+    <div class="row">
+      <input type="text" id="prompt" placeholder='e.g. "draw a logo and make a video about cats"'>
+      <button class="primary" onclick="sendPrompt()">Send</button>
+    </div>
+    <div class="chips" id="examples"></div>
+  </div>
+  <div id="answer"></div>
+</section>
+
+<!-- ================= HISTORY ================= -->
+<section id="history">
+  <div class="grid2">
+    <div class="card"><h2>Prompt history <span class="tag">Singly Linked List</span></h2>
+      <div id="hist" class="list"></div>
+      <div style="margin-top:12px"><button class="ghost" onclick="loadHistory(true)">Reverse list (O(n))</button>
+      <button class="ghost" onclick="loadHistory(false)">Original order</button></div>
+    </div>
+    <div class="card"><h2>Last 5 prompts <span class="tag">Circular Linked List</span></h2>
+      <div id="recent" class="list"></div>
+      <p class="muted">Oldest prompt is removed automatically when a 6th arrives.</p>
+    </div>
+  </div>
+  <div class="card"><h2>Back / Forward <span class="tag">Doubly Linked List &middot; O(1)</span></h2>
+    <button class="ghost" onclick="nav('back')">&larr; Back</button>
+    <button class="ghost" onclick="nav('forward')">Forward &rarr;</button>
+    <p id="navout" class="muted">Send some prompts first, then navigate.</p>
+  </div>
+</section>
+
+<!-- ================= TOOLS ================= -->
+<section id="tools">
+  <div class="card"><h2>Search an AI tool <span class="tag">BST &middot; Binary Search</span></h2>
+    <div class="row"><input type="text" id="toolq" placeholder="e.g. Claude, HeyGen, Cursor"><button class="primary" onclick="searchTool()">Search</button></div>
+    <div id="toolres" style="margin-top:12px"></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>Tools by agent</h2><div id="byagent"></div></div>
+    <div class="card"><h2>BST traversals <span class="tag" id="height"></span></h2><div id="trav"></div></div>
+  </div>
+</section>
+
+<!-- ================= GRAPH ================= -->
+<section id="graph">
+  <div class="card"><h2>Agent network <span class="tag">Graph &middot; BFS / DFS &middot; Shortest path</span></h2>
+    <svg id="svg" viewBox="0 0 640 420" width="100%"></svg>
+    <p class="muted">Highlighted nodes show the agents used by your last prompt.</p>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>BFS from Master (O(V+E))</h3><div id="bfs" class="list"></div><h3 style="margin-top:14px">DFS from Master (O(V+E))</h3><div id="dfs" class="list"></div></div>
+    <div class="card"><h3>Shortest path (BFS)</h3>
+      <div class="row"><input type="text" id="src" value="Research"><input type="text" id="dst" value="Video"><button class="primary" onclick="loadGraph()">Find</button></div>
+      <div id="path" class="list" style="margin-top:12px"></div></div>
+  </div>
+</section>
+
+<!-- ================= HASH ================= -->
+<section id="hash">
+  <div class="card"><h2>Keyword hash table <span class="tag">Chaining for collisions</span></h2>
+    <p class="muted" id="hashinfo"></p><div id="buckets"></div></div>
+</section>
+
+<!-- ================= COMPLEXITY ================= -->
+<section id="complexity">
+  <div class="card"><h2>Linear vs Binary search</h2>
+    <button class="primary" onclick="bench()">Run benchmark (1,000,000 items)</button>
+    <div id="benchout" class="grid2" style="margin-top:14px"></div></div>
+  <div class="card"><h2>Big-O summary</h2>
+    <table>
+      <tr><th>Operation</th><th>Best</th><th>Average</th><th>Worst</th></tr>
+      <tr><td>HashMap put/get</td><td>O(1)</td><td>O(1)</td><td>O(n)</td></tr>
+      <tr><td>BST insert/search</td><td>O(log n)</td><td>O(log n)</td><td>O(n)</td></tr>
+      <tr><td>Binary search</td><td>O(1)</td><td>O(log n)</td><td>O(log n)</td></tr>
+      <tr><td>Linked list insert end / search</td><td>O(1)</td><td>O(n)</td><td>O(n)</td></tr>
+      <tr><td>Circular list add</td><td>O(1)</td><td>O(1)</td><td>O(1)</td></tr>
+      <tr><td>Doubly list back/forward</td><td>O(1)</td><td>O(1)</td><td>O(1)</td></tr>
+      <tr><td>Graph BFS / DFS</td><td>O(V+E)</td><td>O(V+E)</td><td>O(V+E)</td></tr>
+      <tr><td>BST traversals</td><td>O(n)</td><td>O(n)</td><td>O(n)</td></tr>
+    </table></div>
+</section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const get = async u => (await fetch(u)).json();
+const post = async (u, b) => (await fetch(u, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)})).json();
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const chain = arr => arr.length ? arr.map(x => `<span class="node">${esc(x)}</span>`).join('<span class="arrow">&rarr;</span>') + '<span class="arrow">&rarr; null</span>' : '<span class="muted">Empty</span>';
+let activeAgents = [];
+
+// ---------- tabs
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('main section').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); $(b.dataset.tab).classList.add('active');
+  ({history:()=>loadHistory(false), tools:loadTools, graph:loadGraph, hash:loadHash})[b.dataset.tab]?.();
+});
+
+// ---------- chat
+['draw a logo for my cafe','make a video about cats','write python code for a website','research AI marketing'].forEach(t => {
+  const c = document.createElement('span'); c.className='chip'; c.style.cursor='pointer'; c.textContent=t;
+  c.onclick = () => { $('prompt').value = t; sendPrompt(); }; $('examples').appendChild(c);
+});
+$('prompt').addEventListener('keydown', e => { if (e.key === 'Enter') sendPrompt(); });
+
+async function sendPrompt() {
+  const p = $('prompt').value.trim(); if (!p) return;
+  $('answer').innerHTML = '<div class="card muted">Master Agent is thinking...</div>';
+  const d = await post('/api/prompt', {prompt: p});
+  activeAgents = d.results.flatMap(r => r.pipeline);
+  let h = `<div class="card"><h3>Master Agent decision</h3>
+    <div class="muted">Hash map lookup matched: ${d.matched.map(m=>`<span class="chip hl">${m}</span>`).join(' ')}
+    ${d.used_default ? '(no keyword found, default Writing agent used)' : ''}</div></div>`;
+  d.results.forEach(r => {
+    h += `<div class="card"><h2>${r.target} request <span class="tag">BFS pipeline</span></h2>
+      <div class="chips">${r.pipeline.map((a,i)=>`<span class="chip hl">${a}</span>${i<r.pipeline.length-1?'<span class="arrow">&rarr;</span>':''}`).join('')}</div>`;
+    r.steps.forEach(s => {
+      h += `<div class="step"><b>${s.agent} Agent</b> <span class="tag">${esc(s.tool)}</span><div class="muted">${esc(s.output)}</div>
+        ${s.image_url ? `<img src="${s.image_url}" alt="generated image" onerror="this.outerHTML='<div class=muted>(Image preview needs internet)</div>'">` : ''}</div>`;
+    });
+    h += '</div>';
+  });
+  $('answer').innerHTML = h;
+}
+
+// ---------- history
+async function loadHistory(rev) {
+  const d = await get('/api/history');
+  $('hist').innerHTML = chain(rev ? d.reversed : d.history);
+  $('recent').innerHTML = chain(d.recent);
+}
+async function nav(dir) {
+  const d = await post('/api/nav', {dir});
+  $('navout').innerHTML = d.current ? `Moved ${dir}: <b>${esc(d.current)}</b>` : (d.current_now ? `No more history that way. Currently at: <b>${esc(d.current_now)}</b>` : 'No prompts yet.');
+}
+
+// ---------- tools
+async function loadTools() {
+  const d = await get('/api/tools');
+  $('byagent').innerHTML = Object.entries(d.agents).map(([a,t]) => `<h3>${a} Agent</h3><div class="chips">${t.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div>`).join('');
+  $('height').textContent = `${d.count} tools, height ${d.height}`;
+  $('trav').innerHTML = `<h3>Inorder (sorted)</h3><div class="muted">${d.inorder.map(esc).join(', ')}</div>
+    <h3 style="margin-top:10px">Preorder</h3><div class="muted">${d.preorder.map(esc).join(', ')}</div>
+    <h3 style="margin-top:10px">Postorder</h3><div class="muted">${d.postorder.map(esc).join(', ')}</div>`;
+}
+async function searchTool() {
+  const q = $('toolq').value.trim(); if (!q) return;
+  const d = await get('/api/tool?name=' + encodeURIComponent(q));
+  $('toolres').innerHTML = d.found
+    ? `<div class="big">Found: ${esc(d.name)}</div><div>Belongs to the <b>${d.agent} Agent</b></div>
+       <h3 style="margin-top:10px">BST path (${d.bst_steps} steps)</h3><div class="list">${chain(d.bst_path)}</div>
+       <p class="muted">Binary search index: iterative = ${d.index_iter}, recursive = ${d.index_rec}</p>`
+    : `<div class="muted">"${esc(q)}" not found in the BST.</div>`;
+}
+
+// ---------- graph
+async function loadGraph() {
+  const d = await get(`/api/graph?src=${encodeURIComponent($('src').value)}&dst=${encodeURIComponent($('dst').value)}`);
+  $('bfs').innerHTML = chain(d.bfs); $('dfs').innerHTML = chain(d.dfs);
+  $('path').innerHTML = d.path ? chain(d.path) : '<span class="muted">No path / unknown node</span>';
+  const names = Object.keys(d.adj).filter(n => n !== 'Master'), pos = {Master:[320,210]};
+  names.forEach((n,i) => { const a = 2*Math.PI*i/names.length - Math.PI/2; pos[n] = [320+230*Math.cos(a), 210+160*Math.sin(a)]; });
+  let s = '<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#7c5cff"/></marker></defs>';
+  Object.entries(d.adj).forEach(([u, vs]) => vs.forEach(v => {
+    const [x1,y1]=pos[u], [x2,y2]=pos[v], l=Math.hypot(x2-x1,y2-y1), k=30/l;
+    s += `<line x1="${x1+(x2-x1)*k}" y1="${y1+(y2-y1)*k}" x2="${x2-(x2-x1)*k}" y2="${y2-(y2-y1)*k}" stroke="#4b5399" stroke-width="1.5" marker-end="url(#ar)"/>`; }));
+  Object.entries(pos).forEach(([n,[x,y]]) => {
+    s += `<g class="gnode ${n==='Master'?'master':''} ${activeAgents.includes(n)?'active':''}"><circle cx="${x}" cy="${y}" r="30"/><text x="${x}" y="${y+4}">${n}</text></g>`; });
+  $('svg').innerHTML = s;
+}
+
+// ---------- hash
+async function loadHash() {
+  const d = await get('/api/hash');
+  $('hashinfo').textContent = `${d.count} keywords in ${d.size} buckets. Collisions handled by chaining: ${d.collisions}.`;
+  $('buckets').innerHTML = d.buckets.map((c,i) => `<div class="bucket"><b>[${i}]</b>${c.length ? c.map(k=>`<span class="node">${esc(k)}</span>`).join('<span class="arrow">&rarr;</span>') : '<span class="muted">empty</span>'}</div>`).join('');
+}
+
+// ---------- benchmark
+async function bench() {
+  $('benchout').innerHTML = '<div class="muted">Running...</div>';
+  const d = await get('/api/benchmark');
+  $('benchout').innerHTML = `<div class="step"><h3>Linear search &middot; O(n)</h3><div class="big">${d.linear_ms} ms</div></div>
+    <div class="step"><h3>Binary search &middot; O(log n)</h3><div class="big">${d.binary_ms} ms</div><div class="muted">${d.binary_steps} steps for ${d.n.toLocaleString()} items</div></div>`;
+}
+</script>
+</body>
+</html>
